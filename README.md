@@ -92,7 +92,7 @@ Set the result as `CREDENTIALS_ENCRYPTION_KEY`. Back it up securely. Rotating th
 https://YOUR_APP_DOMAIN/api/mcp
 ```
 
-4. Set the Authorization header to `Bearer YOUR_DEVAI_TOKEN`.
+4. Set the Authorization header to `Bearer YOUR_DEVAI_TOKEN`. For browser-based clients, add their exact origins to `MCP_ALLOWED_ORIGINS`; do not use a wildcard.
 
 The MCP token is stored as a SHA-256 hash, scoped to one workspace, expires after 90 days and is shown only once. The settings UI lists active tokens and supports revocation. Requests are throttled per workspace.
 

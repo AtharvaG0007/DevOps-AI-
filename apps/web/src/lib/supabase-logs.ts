@@ -1,3 +1,4 @@
+import "server-only";
 export async function getSupabaseRecentLogs(token:string,projectRef:string,hours=1){
  const end=new Date();const start=new Date(end.getTime()-Math.min(Math.max(hours,1),24)*60*60*1000);
  const sql="select timestamp, event_message, source, log_attributes['response.status_code'] as status_code, log_attributes['request.path'] as request_path from logs where source in ('edge_logs','postgres_logs') order by timestamp desc limit 100";

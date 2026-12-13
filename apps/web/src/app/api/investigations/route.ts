@@ -5,6 +5,7 @@ import {decryptSecret} from "@/lib/encryption";
 import {getInstallationToken} from "@/lib/github/app";
 import {getVercelDeployments} from "@/lib/vercel";
 import {getSupabaseRecentLogs} from "@/lib/supabase-logs";
+import {getPlan} from "@/lib/billing/plans";
 type Evidence={source:string;label:string;excerpt:string;source_url?:string};
 export const runtime="nodejs";
 export async function POST(request:Request){
@@ -18,10 +19,18 @@ export async function POST(request:Request){
  const admin=createSupabaseAdminClient();
  const {data:aiCredential}=await admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",member.workspace_id).eq("provider","ai_openai").maybeSingle();
  if(!aiCredential)return NextResponse.json({error:"Connect your OpenAI API key in Settings before starting an investigation."},{status:400});
+ const {data:subscription}=await admin.from("subscriptions").select("plan_key").eq("workspace_id",member.workspace_id).maybeSingle();
+ const plan=getPlan(subscription?.plan_key??"free");
+ const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString();
+ const {count:monthlyUsage}=await admin.from("usage_records").select("id",{count:"exact",head:true}).eq("workspace_id",member.workspace_id).eq("event_type","investigation_started").gte("created_at",monthStart);
+ if((monthlyUsage??0)>=plan.monthlyInvestigations)return NextResponse.json({error:"Monthly investigation limit reached for the "+plan.name+" plan. Review available plans in Billing."},{status:402});
+
  let project:{id:string;name:string;repository_full_name:string|null;default_branch:string|null}|null=null;
  if(body?.projectId){const {data}=await admin.from("projects").select("id,name,repository_full_name,default_branch").eq("id",body.projectId).eq("workspace_id",member.workspace_id).maybeSingle();if(!data)return NextResponse.json({error:"Project not found in this workspace."},{status:404});project=data;}
  const {data:investigation,error:insertError}=await admin.from("investigations").insert({workspace_id:member.workspace_id,project_id:project?.id??null,title:question.slice(0,90),question,status:"running",provider:"openai",model:"gpt-4o-mini",created_by:user.id}).select("id").single();
  if(insertError||!investigation)return NextResponse.json({error:"Could not start investigation."},{status:500});
+ await admin.from("usage_records").insert({workspace_id:member.workspace_id,event_type:"investigation_started",quantity:1,metadata:{investigation_id:investigation.id,plan:plan.name}});
+
  const evidence:Evidence[]=[];
  try{
   const {data:vercelCredential}=await admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",member.workspace_id).eq("provider","vercel_token").maybeSingle();

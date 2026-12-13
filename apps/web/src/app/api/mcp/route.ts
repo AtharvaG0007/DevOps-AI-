@@ -79,6 +79,24 @@ async function handle(request:Request){
  });
  return handler(request);
 }
-export async function POST(request:Request){return handle(request);}
-export async function GET(request:Request){return handle(request);}
-export async function DELETE(request:Request){return handle(request);}
+function allowedOrigins(){return (process.env.MCP_ALLOWED_ORIGINS??"").split(",").map(x=>x.trim()).filter(Boolean);}
+function withCors(request:Request,response:Response){
+ const origin=request.headers.get("origin");
+ if(!origin||!allowedOrigins().includes(origin))return response;
+ const headers=new Headers(response.headers);
+ headers.set("Access-Control-Allow-Origin",origin);
+ headers.set("Access-Control-Allow-Methods","GET, POST, DELETE, OPTIONS");
+ headers.set("Access-Control-Allow-Headers","Authorization, Content-Type, Mcp-Protocol-Version");
+ headers.set("Access-Control-Expose-Headers","Mcp-Session-Id, Mcp-Protocol-Version");
+ headers.append("Vary","Origin");
+ return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+}
+async function dispatch(request:Request){return withCors(request,await handle(request));}
+export async function OPTIONS(request:Request){
+ const origin=request.headers.get("origin");
+ if(!origin||!allowedOrigins().includes(origin))return new Response(null,{status:403});
+ return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, DELETE, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Mcp-Protocol-Version","Access-Control-Max-Age":"86400","Vary":"Origin"}});
+}
+export async function POST(request:Request){return dispatch(request);}
+export async function GET(request:Request){return dispatch(request);}
+export async function DELETE(request:Request){return dispatch(request);}

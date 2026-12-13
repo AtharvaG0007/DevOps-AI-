@@ -16,6 +16,11 @@ async function handle(request:Request){
  const {data:token,error}=await admin.from("api_tokens").select("id,workspace_id,expires_at,revoked_at").eq("token_hash",hash).maybeSingle();
  if(error||!token||token.revoked_at||(token.expires_at&&new Date(token.expires_at).getTime()<Date.now()))return NextResponse.json({error:"Invalid or expired MCP token."},{status:401});
  await admin.from("api_tokens").update({last_used_at:new Date().toISOString()}).eq("id",token.id);
+ const minuteAgo=new Date(Date.now()-60_000).toISOString();
+ const {count:recentRequests}=await admin.from("usage_records").select("id",{count:"exact",head:true}).eq("workspace_id",token.workspace_id).eq("event_type","mcp_request").gte("created_at",minuteAgo);
+ if((recentRequests??0)>=60)return NextResponse.json({error:"Workspace MCP request limit reached. Try again shortly."},{status:429});
+ await admin.from("usage_records").insert({workspace_id:token.workspace_id,event_type:"mcp_request",quantity:1,metadata:{token_id:token.id}});
+
  const handler=createMcpHandler(()=>{
   const server=new McpServer({name:"devops-ai",version:"0.1.0"});
   server.registerTool("get_workspace_overview",{description:"Get a safe summary of this authenticated DevOps AI workspace.",inputSchema:z.object({})},async()=>{

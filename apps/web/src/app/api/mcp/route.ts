@@ -58,8 +58,8 @@ async function handle(request:Request){
    return {content:[{type:"text",text:JSON.stringify(logs.slice(0,50))}]};
   });
   return server;
- },{responseMode:"json"});
- return handler.fetch(request);
+ });
+ return handler(request);
 }
 export async function POST(request:Request){return handle(request);}
 export async function GET(request:Request){return handle(request);}

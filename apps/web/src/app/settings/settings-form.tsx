@@ -1,12 +1,11 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useState} from "react";
 type Integration={provider:string;status:string};
 type ApiToken={id:string;name:string;created_at:string;last_used_at:string|null;expires_at:string|null;revoked_at:string|null};
-export function SettingsForm({integrations}:{integrations:Integration[]}){
+export function SettingsForm({integrations,initialTokens}:{integrations:Integration[];initialTokens:ApiToken[]}){
  const [provider,setProvider]=useState("openai");const [apiKey,setApiKey]=useState("");const [projectRef,setProjectRef]=useState("");const [teamId,setTeamId]=useState("");const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
- const [tokenName,setTokenName]=useState("My AI client");const [newToken,setNewToken]=useState("");const [tokenBusy,setTokenBusy]=useState(false);const [tokens,setTokens]=useState<ApiToken[]>([]);
- const loadTokens=async()=>{try{const response=await fetch("/api/mcp-tokens");const data=await response.json();if(response.ok)setTokens(data.tokens??[]);}catch{/* token list stays unavailable until retry */}};
- useEffect(()=>{void loadTokens();},[]);
+ const [tokenName,setTokenName]=useState("My AI client");const [newToken,setNewToken]=useState("");const [tokenBusy,setTokenBusy]=useState(false);const [tokens,setTokens]=useState<ApiToken[]>(initialTokens);
+ const loadTokens=async()=>{try{const response=await fetch("/api/mcp-tokens");const data=await response.json();if(response.ok)setTokens(data.tokens??[]);}catch{/* token list stays unchanged until retry */}};
  const revokeToken=async(id:string)=>{const response=await fetch("/api/mcp-tokens?id="+encodeURIComponent(id),{method:"DELETE"});const data=await response.json();if(!response.ok){setMessage(data.error??"Could not revoke token.");return;}await loadTokens();};
  const save=async()=>{setBusy(true);setMessage("");try{const response=await fetch("/api/settings/credentials",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,apiKey,projectRef,teamId})});const data=await response.json();if(!response.ok)throw new Error(data.error??"Could not save credentials.");setApiKey("");setMessage("Credential encrypted and saved.");}catch(e){setMessage(e instanceof Error?e.message:"Something went wrong.");}finally{setBusy(false);}};
  const createToken=async()=>{setTokenBusy(true);setNewToken("");try{const response=await fetch("/api/mcp-tokens",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:tokenName})});const data=await response.json();if(!response.ok)throw new Error(data.error??"Could not create token.");setNewToken(data.token);await loadTokens();}catch(e){setMessage(e instanceof Error?e.message:"Could not create MCP token.");}finally{setTokenBusy(false);}};

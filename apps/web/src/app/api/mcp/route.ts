@@ -47,19 +47,21 @@ async function handle(request:Request){
    return {content:[{type:"text",text:JSON.stringify(repositories)}]};
   });
   server.registerTool("list_vercel_deployments",{description:"List recent Vercel deployments for this authenticated workspace.",inputSchema:z.object({})},async()=>{
-   const {data:credential}=await admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",token.workspace_id).eq("provider","vercel_token").maybeSingle();
+   const [{data:credential},{data:integration}]=await Promise.all([admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",token.workspace_id).eq("provider","vercel_token").maybeSingle(),admin.from("integrations").select("metadata").eq("workspace_id",token.workspace_id).eq("provider","vercel").maybeSingle()]);
    if(!credential)return {content:[{type:"text",text:"Vercel is not connected."}]};
-   const deployments=await getVercelDeployments(decryptSecret(credential.encrypted_value),10);
+   const teamId=typeof integration?.metadata?.team_id==="string"?integration.metadata.team_id:undefined;
+   const deployments=await getVercelDeployments(decryptSecret(credential.encrypted_value),10,teamId);
    return {content:[{type:"text",text:JSON.stringify(deployments.map(d=>({id:d.uid,name:d.name,state:d.state,createdAt:d.createdAt,url:d.url,commitSha:d.meta?.githubCommitSha,branch:d.meta?.githubCommitRef})))}]};
   });
   server.registerTool("get_failed_vercel_build_events",{description:"Retrieve recent build events for up to two failed Vercel deployments in this workspace.",inputSchema:z.object({})},async()=>{
-   const {data:credential}=await admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",token.workspace_id).eq("provider","vercel_token").maybeSingle();
+   const [{data:credential},{data:integration}]=await Promise.all([admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",token.workspace_id).eq("provider","vercel_token").maybeSingle(),admin.from("integrations").select("metadata").eq("workspace_id",token.workspace_id).eq("provider","vercel").maybeSingle()]);
    if(!credential)return {content:[{type:"text",text:"Vercel is not connected."}]};
    const vercelToken=decryptSecret(credential.encrypted_value);
-   const deployments=await getVercelDeployments(vercelToken,10);
+   const teamId=typeof integration?.metadata?.team_id==="string"?integration.metadata.team_id:undefined;
+   const deployments=await getVercelDeployments(vercelToken,10,teamId);
    const failed=deployments.filter(d=>["ERROR","CANCELED","CANCELLED"].includes(String(d.state).toUpperCase())).slice(0,2);
    const results=[];
-   for(const deployment of failed){try{const events=await getVercelDeploymentEvents(vercelToken,deployment.uid);results.push({deployment:deployment.name,state:deployment.state,events:events.slice(-60).map(e=>({type:e.type,level:e.level,text:e.text,created:e.created??e.date}))});}catch{results.push({deployment:deployment.name,error:"Build events unavailable"});}}
+   for(const deployment of failed){try{const events=await getVercelDeploymentEvents(vercelToken,deployment.uid,teamId);results.push({deployment:deployment.name,state:deployment.state,events:events.slice(-60).map(e=>({type:e.type,level:e.level,text:e.text,created:e.created??e.date}))});}catch{results.push({deployment:deployment.name,error:"Build events unavailable"});}}
    return {content:[{type:"text",text:JSON.stringify(results)}]};
   });
   server.registerTool("supabase_get_recent_logs",{description:"Retrieve a bounded recent diagnostic log sample from the connected Supabase project.",inputSchema:z.object({})},async()=>{

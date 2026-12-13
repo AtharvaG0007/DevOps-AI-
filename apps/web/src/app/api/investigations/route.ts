@@ -22,6 +22,9 @@ export async function POST(request:Request){
  if(!aiCredential)return NextResponse.json({error:"Connect your OpenAI API key in Settings before starting an investigation."},{status:400});
  const {data:subscription}=await admin.from("subscriptions").select("plan_key").eq("workspace_id",member.workspace_id).maybeSingle();
  const plan=getPlan(subscription?.plan_key??"free");
+ const minuteStart=new Date(Date.now()-60_000).toISOString();
+ const {count:recentStarts}=await admin.from("usage_records").select("id",{count:"exact",head:true}).eq("workspace_id",member.workspace_id).eq("event_type","investigation_started").gte("created_at",minuteStart);
+ if((recentStarts??0)>=5)return NextResponse.json({error:"Too many investigations started. Wait a minute and try again."},{status:429});
  const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString();
  const {count:monthlyUsage}=await admin.from("usage_records").select("id",{count:"exact",head:true}).eq("workspace_id",member.workspace_id).eq("event_type","investigation_started").gte("created_at",monthStart);
  if((monthlyUsage??0)>=plan.monthlyInvestigations)return NextResponse.json({error:"Monthly investigation limit reached for the "+plan.name+" plan. Review available plans in Billing."},{status:402});

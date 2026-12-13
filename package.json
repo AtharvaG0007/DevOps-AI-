@@ -11,7 +11,11 @@
     "build": "npm run build --workspace @devops-ai/web",
     "lint": "npm run lint --workspace @devops-ai/web",
     "typecheck": "npm run typecheck --workspace @devops-ai/web",
-    "test": "npm run test --workspace @devops-ai/web"
+    "test": "npm run test --workspace @devops-ai/web",
+    "cf:build": "npm run cf:build --workspace @devops-ai/web",
+    "preview": "npm run preview --workspace @devops-ai/web",
+    "deploy": "npm run deploy --workspace @devops-ai/web",
+    "cf:typegen": "npm run cf:typegen --workspace @devops-ai/web"
   },
   "engines": {
     "node": ">=20.19.0"

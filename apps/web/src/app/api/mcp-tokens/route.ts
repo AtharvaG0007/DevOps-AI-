@@ -17,3 +17,11 @@ export async function GET(){
  const admin=createSupabaseAdminClient();const {data,error}=await admin.from("api_tokens").select("id,name,last_used_at,expires_at,revoked_at,created_at").eq("workspace_id",member.workspace_id).order("created_at",{ascending:false});
  if(error)return NextResponse.json({error:"Could not list MCP tokens."},{status:500});return NextResponse.json({tokens:data});
 }
+
+export async function DELETE(request:Request){
+ const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
+ const {data:member}=await supabase.from("workspace_members").select("workspace_id,role").eq("user_id",user.id).in("role",["owner","admin"]).limit(1).maybeSingle();if(!member)return NextResponse.json({error:"Workspace administrator access required."},{status:403});
+ const id=new URL(request.url).searchParams.get("id");if(!id)return NextResponse.json({error:"Token ID required."},{status:400});
+ const admin=createSupabaseAdminClient();const {error}=await admin.from("api_tokens").update({revoked_at:new Date().toISOString()}).eq("id",id).eq("workspace_id",member.workspace_id).is("revoked_at",null);
+ if(error)return NextResponse.json({error:"Could not revoke token."},{status:500});return NextResponse.json({ok:true});
+}

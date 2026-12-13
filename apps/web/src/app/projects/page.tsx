@@ -8,7 +8,8 @@ export const dynamic="force-dynamic";
 type Repo={id:number;full_name:string;private:boolean;default_branch:string;html_url:string};
 export default async function ProjectsPage(){
  const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:member}=await supabase.from("workspace_members").select("workspace_id").eq("user_id",user.id).limit(1).maybeSingle();if(!member)redirect("/login");
+ const {data:member}=await supabase.from("workspace_members").select("workspace_id,role").eq("user_id",user.id).limit(1).maybeSingle();if(!member)redirect("/login");
+ if(!["owner","admin"].includes(member.role))redirect("/dashboard");
  const [{data:projects},{data:integration}]=await Promise.all([
   supabase.from("projects").select("id,name,repository_full_name,default_branch").eq("workspace_id",member.workspace_id),
   supabase.from("integrations").select("external_account_id").eq("workspace_id",member.workspace_id).eq("provider","github").eq("status","connected").maybeSingle()

@@ -14,6 +14,8 @@ export async function POST(request:Request){
  const body=await request.json().catch(()=>null) as {repositoryFullName?:string;defaultBranch?:string}|null;
  const fullName=body?.repositoryFullName??"";if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName))return NextResponse.json({error:"Invalid repository name."},{status:400});
  const {data:member}=await supabase.from("workspace_members").select("workspace_id,role").eq("user_id",user.id).in("role",["owner","admin"]).limit(1).maybeSingle();if(!member)return NextResponse.json({error:"Workspace administrator access required."},{status:403});
+ const {data:existing}=await supabase.from("projects").select("id,name,repository_full_name,default_branch").eq("workspace_id",member.workspace_id).eq("repository_full_name",fullName).maybeSingle();
+ if(existing)return NextResponse.json({project:existing});
  const admin=createSupabaseAdminClient();
  const {data:subscription}=await admin.from("subscriptions").select("plan_key").eq("workspace_id",member.workspace_id).maybeSingle();
  const plan=getPlan(subscription?.plan_key??"free");

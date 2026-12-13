@@ -5,3 +5,9 @@ export async function getVercelDeployments(token:string,limit=10){
  if(!response.ok)throw new Error("Vercel deployments request failed.");
  const body=await response.json();return (body.deployments??[]) as VercelDeployment[];
 }
+
+export async function getVercelDeploymentEvents(token:string,deploymentId:string){
+ const response=await fetch("https://api.vercel.com/v2/deployments/"+encodeURIComponent(deploymentId)+"/events?limit=100",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+ if(!response.ok)throw new Error("Vercel deployment events request failed.");
+ const body=await response.json();return (Array.isArray(body)?body:(body.events??[])) as Array<{type?:string;text?:string;created?:number;date?:number;payload?:unknown;level?:string}>;
+}

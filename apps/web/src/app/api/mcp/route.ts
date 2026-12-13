@@ -8,6 +8,7 @@ import {getInstallationToken} from "@/lib/github/app";
 import {decryptSecret} from "@/lib/encryption";
 import {getVercelDeployments,getVercelDeploymentEvents} from "@/lib/vercel";
 import {getSupabaseRecentLogs} from "@/lib/supabase-logs";
+import {redactSensitiveText} from "@/lib/redaction";
 export const runtime="nodejs";
 async function handle(request:Request){
  const auth=request.headers.get("authorization")??"";const match=auth.match(/^Bearer (devai_[A-Za-z0-9_-]+)$/);
@@ -61,7 +62,7 @@ async function handle(request:Request){
    const deployments=await getVercelDeployments(vercelToken,10,teamId);
    const failed=deployments.filter(d=>["ERROR","CANCELED","CANCELLED"].includes(String(d.state).toUpperCase())).slice(0,2);
    const results=[];
-   for(const deployment of failed){try{const events=await getVercelDeploymentEvents(vercelToken,deployment.uid,teamId);results.push({deployment:deployment.name,state:deployment.state,events:events.slice(-60).map(e=>({type:e.type,level:e.level,text:e.text,created:e.created??e.date}))});}catch{results.push({deployment:deployment.name,error:"Build events unavailable"});}}
+   for(const deployment of failed){try{const events=await getVercelDeploymentEvents(vercelToken,deployment.uid,teamId);results.push({deployment:deployment.name,state:deployment.state,events:events.slice(-60).map(e=>({type:e.type,level:e.level,text:redactSensitiveText(e.text??""),created:e.created??e.date}))});}catch{results.push({deployment:deployment.name,error:"Build events unavailable"});}}
    return {content:[{type:"text",text:JSON.stringify(results)}]};
   });
   server.registerTool("supabase_get_recent_logs",{description:"Retrieve a bounded recent diagnostic log sample from the connected Supabase project.",inputSchema:z.object({})},async()=>{
@@ -72,7 +73,7 @@ async function handle(request:Request){
    const projectRef=integration?.metadata?.project_ref;
    if(!credential||typeof projectRef!=="string")return {content:[{type:"text",text:"Supabase is not connected."}]};
    const logs=await getSupabaseRecentLogs(decryptSecret(credential.encrypted_value),projectRef,1);
-   return {content:[{type:"text",text:JSON.stringify(logs.slice(0,50))}]};
+   return {content:[{type:"text",text:JSON.stringify(logs.slice(0,50).map(log=>redactSensitiveText(JSON.stringify(log))))}]};
   });
   return server;
  });

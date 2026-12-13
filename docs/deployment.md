@@ -2,15 +2,15 @@
 
 ## Vercel deployment
 
-1. Push the repository to GitHub.
-2. Import `AtharvaG0007/DevOps-AI-` into Vercel.
-3. Set the project Root Directory to `apps/web`.
-4. Ensure Vercel installs dependencies from the monorepo root. If the dashboard asks for an install command, use `cd .. && npm install` only if the platform does not already install from the repository root; verify the resulting workspace paths.
-5. Build command: `cd ../.. && npm run build` when the Vercel root is `apps/web`, or leave the default monorepo build command if Vercel detects the root package. Validate the actual build log; do not assume the command is correct.
-6. Add all required environment variables from the root `.env.example` to the Vercel project. Use server-only variables for service role keys, GitHub private keys and the encryption key.
-7. Deploy to a preview environment first.
+1. Push the repository to GitHub and import it into Vercel.
+2. Set the Vercel project's Root Directory to `apps/web`.
+3. Use `npm install` as the install command. npm workspaces will resolve the root workspace manifest.
+4. Use `npm run build` as the build command. The command runs from the Next.js app workspace.
+5. Use Node.js 22 for the build runtime.
+6. Add all required environment variables listed below. Keep the Supabase service-role key, GitHub private key and encryption key server-only.
+7. Deploy to a Preview environment first and complete the smoke tests before promoting to Production.
 
-For a monorepo, the simplest predictable setup is usually to keep the Vercel project root at the repository root and set the framework to Next.js, with the build command `npm run build`. If you choose this approach, configure the Next.js application directory as `apps/web` through the Vercel project settings and verify that the Next.js build is detected correctly.
+If Vercel does not resolve the workspace root automatically, configure the install command as `cd ../.. && npm install` and build command as `npm run build` from the `apps/web` project root. Verify the build log and actual working directory rather than assuming this fallback is needed.
 
 ## Required environment variables
 

@@ -5,6 +5,9 @@ import {McpServer} from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {getInstallationToken} from "@/lib/github/app";
+import {decryptSecret} from "@/lib/encryption";
+import {getVercelDeployments} from "@/lib/vercel";
+import {getSupabaseRecentLogs} from "@/lib/supabase-logs";
 export const runtime="nodejs";
 async function handle(request:Request){
  const auth=request.headers.get("authorization")??"";const match=auth.match(/^Bearer (devai_[A-Za-z0-9_-]+)$/);
@@ -37,6 +40,22 @@ async function handle(request:Request){
    const body=await response.json();
    const repositories=(body.repositories??[]).map((r:{full_name:string;private:boolean;default_branch:string;html_url:string})=>({full_name:r.full_name,private:r.private,default_branch:r.default_branch,url:r.html_url}));
    return {content:[{type:"text",text:JSON.stringify(repositories)}]};
+  });
+  server.registerTool("list_vercel_deployments",{description:"List recent Vercel deployments for this authenticated workspace.",inputSchema:z.object({})},async()=>{
+   const {data:credential}=await admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",token.workspace_id).eq("provider","vercel_token").maybeSingle();
+   if(!credential)return {content:[{type:"text",text:"Vercel is not connected."}]};
+   const deployments=await getVercelDeployments(decryptSecret(credential.encrypted_value),10);
+   return {content:[{type:"text",text:JSON.stringify(deployments.map(d=>({id:d.uid,name:d.name,state:d.state,createdAt:d.createdAt,url:d.url,commitSha:d.meta?.githubCommitSha,branch:d.meta?.githubCommitRef})))}]};
+  });
+  server.registerTool("supabase_get_recent_logs",{description:"Retrieve a bounded recent diagnostic log sample from the connected Supabase project.",inputSchema:z.object({})},async()=>{
+   const [{data:credential},{data:integration}]=await Promise.all([
+    admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",token.workspace_id).eq("provider","supabase_pat").maybeSingle(),
+    admin.from("integrations").select("metadata").eq("workspace_id",token.workspace_id).eq("provider","supabase").maybeSingle()
+   ]);
+   const projectRef=integration?.metadata?.project_ref;
+   if(!credential||typeof projectRef!=="string")return {content:[{type:"text",text:"Supabase is not connected."}]};
+   const logs=await getSupabaseRecentLogs(decryptSecret(credential.encrypted_value),projectRef,1);
+   return {content:[{type:"text",text:JSON.stringify(logs.slice(0,50))}]};
   });
   return server;
  },{responseMode:"json"});

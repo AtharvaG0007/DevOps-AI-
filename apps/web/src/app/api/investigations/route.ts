@@ -34,13 +34,14 @@ export async function POST(request:Request){
 
  const evidence:Evidence[]=[];
  try{
-  const {data:vercelCredential}=await admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",member.workspace_id).eq("provider","vercel_token").maybeSingle();
+  const [{data:vercelCredential},{data:vercelIntegration}]=await Promise.all([admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",member.workspace_id).eq("provider","vercel_token").maybeSingle(),admin.from("integrations").select("metadata").eq("workspace_id",member.workspace_id).eq("provider","vercel").maybeSingle()]);
   if(vercelCredential){try{
    const vercelToken=decryptSecret(vercelCredential.encrypted_value);
-   const deployments=await getVercelDeployments(vercelToken,8);
+   const vercelTeamId=typeof vercelIntegration?.metadata?.team_id==="string"?vercelIntegration.metadata.team_id:undefined;
+   const deployments=await getVercelDeployments(vercelToken,8,vercelTeamId);
    for(const d of deployments)evidence.push({source:"vercel",label:"Deployment "+d.name+" · "+(d.state??"unknown"),excerpt:redactSensitiveText(JSON.stringify({state:d.state,createdAt:d.createdAt,commitSha:d.meta?.githubCommitSha,commitMessage:d.meta?.githubCommitMessage,branch:d.meta?.githubCommitRef,url:d.url})),source_url:d.url?"https://"+d.url:undefined});
    const failed=deployments.filter(d=>["ERROR","CANCELED","CANCELLED"].includes(String(d.state).toUpperCase())).slice(0,2);
-   for(const deployment of failed){try{const events=await getVercelDeploymentEvents(vercelToken,deployment.uid);for(const event of events.slice(-60))evidence.push({source:"vercel_build",label:"Build event · "+deployment.name,excerpt:redactSensitiveText(JSON.stringify({type:event.type,level:event.level,text:event.text,payload:event.payload,created:event.created??event.date})),source_url:deployment.url?"https://"+deployment.url:undefined});}catch{evidence.push({source:"vercel_build",label:"Build events unavailable · "+deployment.name,excerpt:"Vercel did not return build events for this deployment."});}}
+   for(const deployment of failed){try{const events=await getVercelDeploymentEvents(vercelToken,deployment.uid,vercelTeamId);for(const event of events.slice(-60))evidence.push({source:"vercel_build",label:"Build event · "+deployment.name,excerpt:redactSensitiveText(JSON.stringify({type:event.type,level:event.level,text:event.text,payload:event.payload,created:event.created??event.date})),source_url:deployment.url?"https://"+deployment.url:undefined});}catch{evidence.push({source:"vercel_build",label:"Build events unavailable · "+deployment.name,excerpt:"Vercel did not return build events for this deployment."});}}
   }catch{evidence.push({source:"vercel",label:"Vercel data unavailable",excerpt:"The Vercel API could not be queried. Do not infer deployment status."});}}
   const [{data:supabaseCredential},{data:supabaseIntegration}]=await Promise.all([
    admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",member.workspace_id).eq("provider","supabase_pat").maybeSingle(),

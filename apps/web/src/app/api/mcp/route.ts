@@ -73,7 +73,7 @@ async function handle(request:Request){
    const projectRef=integration?.metadata?.project_ref;
    if(!credential||typeof projectRef!=="string")return {content:[{type:"text",text:"Supabase is not connected."}]};
    const logs=await getSupabaseRecentLogs(decryptSecret(credential.encrypted_value),projectRef,1);
-   return {content:[{type:"text",text:JSON.stringify(logs.slice(0,50).map(log=>redactSensitiveText(JSON.stringify(log))))}]};
+   return {content:[{type:"text",text:JSON.stringify(logs.slice(0,50).map((log:unknown)=>redactSensitiveText(JSON.stringify(log))))}]};
   });
   return server;
  });

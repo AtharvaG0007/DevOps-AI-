@@ -4,6 +4,7 @@ import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {decryptSecret} from "@/lib/encryption";
 import {getInstallationToken} from "@/lib/github/app";
 import {getVercelDeployments} from "@/lib/vercel";
+import {getSupabaseRecentLogs} from "@/lib/supabase-logs";
 type Evidence={source:string;label:string;excerpt:string;source_url?:string};
 export const runtime="nodejs";
 export async function POST(request:Request){
@@ -25,6 +26,15 @@ export async function POST(request:Request){
  try{
   const {data:vercelCredential}=await admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",member.workspace_id).eq("provider","vercel_token").maybeSingle();
   if(vercelCredential){try{const deployments=await getVercelDeployments(decryptSecret(vercelCredential.encrypted_value),8);for(const d of deployments)evidence.push({source:"vercel",label:"Deployment "+d.name+" · "+(d.state??"unknown"),excerpt:JSON.stringify({state:d.state,createdAt:d.createdAt,commitSha:d.meta?.githubCommitSha,commitMessage:d.meta?.githubCommitMessage,branch:d.meta?.githubCommitRef,url:d.url}).slice(0,1500),source_url:d.url?"https://"+d.url:undefined});}catch{evidence.push({source:"vercel",label:"Vercel data unavailable",excerpt:"The Vercel API could not be queried. Do not infer deployment status."});}}
+  const [{data:supabaseCredential},{data:supabaseIntegration}]=await Promise.all([
+   admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",member.workspace_id).eq("provider","supabase_pat").maybeSingle(),
+   admin.from("integrations").select("metadata").eq("workspace_id",member.workspace_id).eq("provider","supabase").maybeSingle()
+  ]);
+  const projectRef=supabaseIntegration?.metadata?.project_ref;
+  if(supabaseCredential&&typeof projectRef==="string"){
+   try{const logs=await getSupabaseRecentLogs(decryptSecret(supabaseCredential.encrypted_value),projectRef,1);for(const log of logs.slice(0,30))evidence.push({source:"supabase",label:"Supabase "+String(log.source??"log"),excerpt:JSON.stringify({timestamp:log.timestamp,event_message:log.event_message,source:log.source,status_code:log.status_code,request_path:log.request_path}).slice(0,1200)});}
+   catch{evidence.push({source:"supabase",label:"Supabase diagnostics unavailable",excerpt:"The Supabase Management API logs query failed. Do not infer database status."});}
+  }
   const {data:githubIntegration}=await admin.from("integrations").select("external_account_id").eq("workspace_id",member.workspace_id).eq("provider","github").eq("status","connected").maybeSingle();
   if(project?.repository_full_name&&githubIntegration?.external_account_id){const token=await getInstallationToken(githubIntegration.external_account_id);const [owner,repo]=project.repository_full_name.split("/");if(owner&&repo){const response=await fetch("https://api.github.com/repos/"+encodeURIComponent(owner)+"/"+encodeURIComponent(repo)+"/commits?per_page=5&sha="+encodeURIComponent(project.default_branch??"main"),{headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},cache:"no-store"});if(response.ok){const commits=await response.json();for(const c of commits)evidence.push({source:"github",label:"Commit "+String(c.sha).slice(0,7),excerpt:JSON.stringify({sha:c.sha,message:c.commit?.message,author:c.commit?.author?.name,date:c.commit?.author?.date,url:c.html_url}).slice(0,1200),source_url:c.html_url});}}}
   const openAiKey=decryptSecret(aiCredential.encrypted_value);

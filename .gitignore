@@ -10,3 +10,9 @@ coverage
 *.log
 .DS_Store
 .vercel
+
+# Cloudflare Workers / OpenNext
+.open-next/
+.wrangler/
+.worker-configuration/
+cloudflare-env.d.ts

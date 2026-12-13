@@ -12,7 +12,7 @@ DevOps AI connects GitHub, Vercel and Supabase diagnostics, then uses a customer
 - GitHub App installation flow, short-lived installation tokens and repository discovery.
 - Add an authorised GitHub repository as a workspace project.
 - Encrypted credential storage using AES-256-GCM for OpenAI, Vercel and Supabase tokens.
-- Vercel recent deployment retrieval.
+- Vercel recent deployment and failed build-event retrieval.
 - Supabase unified logs retrieval using the current Management API `/analytics/endpoints/logs` endpoint and a bounded one-hour window.
 - BYOK OpenAI investigation workflow using Vercel deployments, optional GitHub commit context and Supabase logs.
 - Authenticated stateless MCP endpoint with workspace-scoped bearer tokens.
@@ -21,7 +21,7 @@ DevOps AI connects GitHub, Vercel and Supabase diagnostics, then uses a customer
 
 ## Stack
 
-- Next.js 15 + React 19 + TypeScript
+- Next.js 16 + React 19 + TypeScript
 - Supabase Auth + PostgreSQL + RLS
 - GitHub App + installation access tokens
 - Vercel REST API

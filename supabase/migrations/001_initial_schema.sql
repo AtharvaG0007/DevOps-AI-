@@ -75,3 +75,8 @@ grant select on public.workspace_members to authenticated;
 grant select,insert,update,delete on public.projects,public.integrations,public.api_tokens to authenticated;
 grant select,insert on public.investigations to authenticated;
 grant select on public.investigation_evidence,public.diagnoses,public.usage_records,public.subscriptions,public.audit_logs to authenticated;
+
+-- Backend service-role access is required for encrypted secrets, MCP token verification,
+-- evidence persistence and billing metering. This key must never reach the browser.
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;

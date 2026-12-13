@@ -32,7 +32,7 @@ DevOps AI connects GitHub, Vercel and Supabase diagnostics, then uses a customer
 
 ## Local development
 
-Requirements: Node.js 20.11+ (Node.js 22 recommended) and npm.
+Requirements: Node.js 20.19+ (Node.js 22 recommended) and npm.
 
 ```bash
 git clone https://github.com/AtharvaG0007/DevOps-AI-.git
@@ -148,6 +148,7 @@ GitHub Actions runs:
 ```bash
 npm install
 npm run typecheck
+npm run test
 npm run lint
 npm run build
 ```

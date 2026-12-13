@@ -6,7 +6,7 @@ import * as z from "zod/v4";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {getInstallationToken} from "@/lib/github/app";
 import {decryptSecret} from "@/lib/encryption";
-import {getVercelDeployments} from "@/lib/vercel";
+import {getVercelDeployments,getVercelDeploymentEvents} from "@/lib/vercel";
 import {getSupabaseRecentLogs} from "@/lib/supabase-logs";
 export const runtime="nodejs";
 async function handle(request:Request){
@@ -51,6 +51,16 @@ async function handle(request:Request){
    if(!credential)return {content:[{type:"text",text:"Vercel is not connected."}]};
    const deployments=await getVercelDeployments(decryptSecret(credential.encrypted_value),10);
    return {content:[{type:"text",text:JSON.stringify(deployments.map(d=>({id:d.uid,name:d.name,state:d.state,createdAt:d.createdAt,url:d.url,commitSha:d.meta?.githubCommitSha,branch:d.meta?.githubCommitRef})))}]};
+  });
+  server.registerTool("get_failed_vercel_build_events",{description:"Retrieve recent build events for up to two failed Vercel deployments in this workspace.",inputSchema:z.object({})},async()=>{
+   const {data:credential}=await admin.from("integration_credentials").select("encrypted_value").eq("workspace_id",token.workspace_id).eq("provider","vercel_token").maybeSingle();
+   if(!credential)return {content:[{type:"text",text:"Vercel is not connected."}]};
+   const vercelToken=decryptSecret(credential.encrypted_value);
+   const deployments=await getVercelDeployments(vercelToken,10);
+   const failed=deployments.filter(d=>["ERROR","CANCELED","CANCELLED"].includes(String(d.state).toUpperCase())).slice(0,2);
+   const results=[];
+   for(const deployment of failed){try{const events=await getVercelDeploymentEvents(vercelToken,deployment.uid);results.push({deployment:deployment.name,state:deployment.state,events:events.slice(-60).map(e=>({type:e.type,level:e.level,text:e.text,created:e.created??e.date}))});}catch{results.push({deployment:deployment.name,error:"Build events unavailable"});}}
+   return {content:[{type:"text",text:JSON.stringify(results)}]};
   });
   server.registerTool("supabase_get_recent_logs",{description:"Retrieve a bounded recent diagnostic log sample from the connected Supabase project.",inputSchema:z.object({})},async()=>{
    const [{data:credential},{data:integration}]=await Promise.all([

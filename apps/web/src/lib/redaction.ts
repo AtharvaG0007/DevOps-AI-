@@ -3,4 +3,4 @@ const SECRET_PATTERNS=[
  /(authorization\\s*[:=]\\s*bearer\\s+)[^\\s,;]+/gi,
  /((?:api[_-]?key|secret|password|access[_-]?token|refresh[_-]?token)\\s*[:=]\\s*)["']?[^"'\\s,;}]+/gi
 ];
-export function redactSensitiveText(value:string){let safe=value;for(const pattern of SECRET_PATTERNS)safe=safe.replace(pattern,(_match,prefix)=>prefix?"$1[REDACTED]":"[REDACTED]");return safe.slice(0,8000);}
+export function redactSensitiveText(value:string){let safe=value;for(const pattern of SECRET_PATTERNS)safe=safe.replace(pattern,(_match,prefix)=>prefix?prefix+"[REDACTED]":"[REDACTED]");return safe.slice(0,8000);}

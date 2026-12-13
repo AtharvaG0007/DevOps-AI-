@@ -23,12 +23,12 @@ Do not promise automatic root-cause certainty or autonomous production fixes. Me
 
 ## Pricing hypotheses (not live billing)
 
-| Plan | Monthly price | Monthly investigations | Projects | Seats |
-| --- | ---: | ---: | ---: | ---: |
-| Free | ₹0 | 10 | 1 | 1 |
-| Developer | ₹999 | 100 | 5 | 1 |
-| Team | ₹2,999 | 500 | 25 | 5 |
-| Agency | ₹6,999 | 2,000 | 100 | 15 |
+| Plan | Monthly price | Monthly investigations | Projects |
+| --- | ---: | ---: | ---: |
+| Free | ₹0 | 10 | 1 |
+| Developer | ₹999 | 100 | 5 |
+| Team | ₹2,999 | 500 | 25 |
+| Agency | ₹6,999 | 2,000 | 100 |
 
 These prices are experiments, not validated willingness-to-pay. Validate with paid pilots before finalising packaging.
 

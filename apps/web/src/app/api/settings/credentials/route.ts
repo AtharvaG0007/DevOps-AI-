@@ -24,3 +24,14 @@ export async function POST(request:Request){
  await admin.from("audit_logs").insert({workspace_id:member.workspace_id,actor_id:user.id,action:"credential_updated",resource_type:"integration_credential",metadata:{provider:body.provider}});
  return NextResponse.json({ok:true,provider:body.provider});}catch{return NextResponse.json({error:"Unable to securely save credential. Verify server encryption and Supabase configuration."},{status:500});}
 }
+
+export async function DELETE(request:Request){
+ const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
+ const provider=new URL(request.url).searchParams.get("provider");if(!provider||!["openai","vercel","supabase"].includes(provider))return NextResponse.json({error:"Unsupported provider."},{status:400});
+ const {data:member}=await supabase.from("workspace_members").select("workspace_id,role").eq("user_id",user.id).in("role",["owner","admin"]).limit(1).maybeSingle();if(!member)return NextResponse.json({error:"Workspace administrator access required."},{status:403});
+ const admin=createSupabaseAdminClient();const keyName=provider==="openai"?"ai_openai":provider==="vercel"?"vercel_token":"supabase_pat";
+ const {error}=await admin.from("integration_credentials").delete().eq("workspace_id",member.workspace_id).eq("provider",keyName);if(error)return NextResponse.json({error:"Could not remove credential."},{status:500});
+ if(provider!=="openai")await admin.from("integrations").update({status:"disconnected",metadata:{}}).eq("workspace_id",member.workspace_id).eq("provider",provider);
+ await admin.from("audit_logs").insert({workspace_id:member.workspace_id,actor_id:user.id,action:"credential_removed",resource_type:"integration_credential",metadata:{provider}});
+ return NextResponse.json({ok:true});
+}

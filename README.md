@@ -12,7 +12,7 @@ DevOps AI connects GitHub, Vercel and Supabase diagnostics, then uses a customer
 - GitHub App installation flow, short-lived installation tokens and repository discovery.
 - Add an authorised GitHub repository as a workspace project.
 - Encrypted credential storage using AES-256-GCM for OpenAI, Vercel and Supabase tokens.
-- Vercel recent deployment and failed build-event retrieval.
+- Vercel recent deployment and failed build-event retrieval, including optional team scoping.
 - Supabase unified logs retrieval using the current Management API `/analytics/endpoints/logs` endpoint and a bounded one-hour window.
 - BYOK OpenAI investigation workflow using Vercel deployments, optional GitHub commit context and Supabase logs.
 - Authenticated stateless MCP endpoint with workspace-scoped bearer tokens.
@@ -71,7 +71,7 @@ Set `GITHUB_APP_ID`, `GITHUB_APP_SLUG` and `GITHUB_APP_PRIVATE_KEY` in server en
 After signing in, open `/settings`.
 
 - OpenAI: provide an API key for the first AI investigation adapter.
-- Vercel: provide a least-privilege Vercel token with access to the projects whose deployments should be inspected.
+- Vercel: provide a least-privilege Vercel token with access to the projects whose deployments should be inspected. For team-owned projects, also provide the optional Vercel Team ID.
 - Supabase: provide a scoped Management API token with analytics log read permission and the exact project reference. The logs query is limited to the most recent hour by this implementation.
 
 Credentials are encrypted using AES-256-GCM before storage. Generate a 32-byte key with:
@@ -94,7 +94,7 @@ https://YOUR_APP_DOMAIN/api/mcp
 
 4. Set the Authorization header to `Bearer YOUR_DEVAI_TOKEN`.
 
-The MCP token is stored as a SHA-256 hash and is scoped to one workspace. Revoke leaked tokens through the database/admin tooling until the token-management UI is complete.
+The MCP token is stored as a SHA-256 hash, scoped to one workspace, expires after 90 days and is shown only once. The settings UI lists active tokens and supports revocation. Requests are throttled per workspace.
 
 ## API routes
 

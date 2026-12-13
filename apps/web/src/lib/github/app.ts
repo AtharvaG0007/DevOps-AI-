@@ -1,3 +1,4 @@
+import "server-only";
 import { createPrivateKey } from "node:crypto";
 import { SignJWT } from "jose";
 function normalizePrivateKey(value:string){return value.replace(/\\n/g,"\n");}

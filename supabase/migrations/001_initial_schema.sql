@@ -72,6 +72,6 @@ grant select,insert,update,delete on public.projects,public.integrations,public.
 grant select,insert on public.investigations to authenticated;
 
 -- Backend service-role access is required for encrypted secrets, MCP token verification,
--- evidence persistence and billing metering. This key must never reach the browser.
+-- Evidence persistence and investigation metering. This key must never reach the browser.
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;

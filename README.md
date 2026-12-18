@@ -98,7 +98,6 @@ The MCP token is stored as a SHA-256 hash, scoped to one workspace, expires afte
 
 ## API routes
 
-- `POST /api/auth/magic-link` — send a Supabase sign-in link.
 - `GET /auth/confirm` — verify Supabase auth callback.
 - `GET /api/github/install` — begin GitHub App installation.
 - `GET /api/github/callback` — validate installation state and save the installation.

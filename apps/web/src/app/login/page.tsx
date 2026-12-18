@@ -10,6 +10,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<"signup" | "login">(searchParams.get("mode") === "login" ? "login" : "signup");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,7 +29,7 @@ export default function LoginPage() {
       const supabase = createSupabaseBrowserClient();
       const result =
         mode === "signup"
-          ? await supabase.auth.signUp({ email: email.trim().toLowerCase(), password })
+          ? await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { full_name: fullName.trim() } } })
           : await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
 
       if (result.error) throw result.error;
@@ -59,13 +60,14 @@ export default function LoginPage() {
         <p>{mode === "signup" ? "Create an account and open your DevOps AI workspace." : "Sign in directly to your DevOps AI workspace."}</p>
         {error && <p role="alert" style={{padding:11,border:"1px solid #59313a",background:"#21151a",borderRadius:7,color:"#ffabb7",fontSize:11,lineHeight:1.6}}>{error}</p>}
         <form onSubmit={handleSubmit} className="auth-form">
-          <label htmlFor="email">Work email</label>
-          <input id="email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required value={email} onChange={e => setEmail(e.target.value)} />
+          {mode === "signup" && <><label htmlFor="fullName">Full name</label><input id="fullName" name="fullName" type="text" autoComplete="name" placeholder="Your full name" required value={fullName} onChange={e => setFullName(e.target.value)} /></>}
+          <label htmlFor="email">Email address</label>
+          <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={e => setEmail(e.target.value)} />
           <label htmlFor="password">Password</label>
-          <input id="password" name="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} placeholder="At least 8 characters" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} />
+          <input id="password" name="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} placeholder="Enter your password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} />
           <button className="button button-primary auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</button>
         </form>
-        <div className="auth-separator"><span>SECURE WORKSPACE ACCESS</span></div>
+        <div className="auth-separator"><span>NO EMAIL VERIFICATION REQUIRED</span></div>
         <p style={{fontSize:11,textAlign:"center",color:"#9aa6b4"}}>
           {mode === "signup" ? "Already have an account?" : "New to DevOps AI?"}{" "}
           <button type="button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(null); }} style={{background:"none",border:0,padding:0,color:"#c7f36b",cursor:"pointer",font:"inherit",fontWeight:700}}>

@@ -3,7 +3,7 @@
 ## Secrets
 
 - Never commit real tokens, PEM files, API keys or service-role credentials.
-- Never expose secret values through `NEXT_PUBLIC_` variables.
+- Never expose server secret values through `VITE_` variables. Vite-prefixed variables are bundled into the browser.
 - Encrypt stored customer credentials using AES-256-GCM.
 - Keep the encryption key in the hosting provider's secret store.
 - Plan and test key rotation before storing production customer credentials.

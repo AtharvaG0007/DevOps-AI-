@@ -19,27 +19,12 @@ Do not promise automatic root-cause certainty or autonomous production fixes. Me
 - time to verified diagnosis,
 - number of tool switches avoided,
 - repeat usage per workspace,
-- paid conversion and monthly retention.
+- repeat usage per workspace.
 
-## Pricing hypotheses (not live billing)
+## Customer discovery
 
-| Plan | Monthly price | Monthly investigations | Projects |
-| --- | ---: | ---: | ---: |
-| Free | ₹0 | 10 | 1 |
-| Developer | ₹999 | 100 | 5 |
-| Team | ₹2,999 | 500 | 25 |
-| Agency | ₹6,999 | 2,000 | 100 |
-
-These prices are experiments, not validated willingness-to-pay. Validate with paid pilots before finalising packaging.
-
-## Billing model
-
-- Recurring subscription for workspace features and included investigation volume.
-- Meter investigations and potentially premium integrations.
 - BYOK means model-provider usage is paid directly by the customer, limiting platform AI costs.
-- Potential later add-ons: longer incident retention, team seats, advanced reports and approved remediation workflows.
-
-Payment checkout, GST/tax handling, invoices, refunds, cancellation, webhook signature verification and subscription enforcement beyond the investigation cap are not yet implemented. Do not charge customers until these are complete.
+- Validate product workflows and customer needs before deciding on packaging or monetisation.
 
 ## First 30 customer conversations
 

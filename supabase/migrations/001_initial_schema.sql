@@ -31,6 +31,7 @@ begin
  insert into public.workspace_members(workspace_id,user_id,role) values(new_workspace_id,new.id,'owner');
  return new;
 end; $$;
+
 revoke all on function private.handle_new_user_workspace() from public,anon,authenticated;
 drop trigger if exists on_auth_user_created_workspace on auth.users;
 create trigger on_auth_user_created_workspace after insert on auth.users for each row execute procedure private.handle_new_user_workspace();
@@ -70,6 +71,7 @@ grant select,update on public.workspaces to authenticated;
 grant select on public.workspace_members to authenticated;
 grant select,insert,update,delete on public.projects,public.integrations,public.api_tokens to authenticated;
 grant select,insert on public.investigations to authenticated;
+grant select on public.investigation_evidence,public.diagnoses,public.usage_records,public.audit_logs to authenticated;
 
 -- Backend service-role access is required for encrypted secrets, MCP token verification,
 -- Evidence persistence and investigation metering. This key must never reach the browser.

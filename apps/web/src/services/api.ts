@@ -1,0 +1,3 @@
+import {createSupabaseBrowserClient} from "../lib/supabase/client";
+const base=import.meta.env.VITE_API_URL??"http://localhost:5000/api/v1";
+export async function api<T=any>(path:string,init:RequestInit={}):Promise<T>{const {data:{session}}=await createSupabaseBrowserClient().auth.getSession();const headers=new Headers(init.headers);headers.set("Content-Type","application/json");if(session?.access_token)headers.set("Authorization",`Bearer ${session.access_token}`);const response=await fetch(base+path,{...init,headers,credentials:"include"});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error??`Request failed (${response.status})`);return body}

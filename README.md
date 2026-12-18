@@ -6,7 +6,8 @@ DevOps AI connects GitHub, Vercel and Supabase diagnostics, then uses a customer
 
 ## What is implemented
 
-- Next.js App Router application with responsive product landing page and workspace dashboard.
+- React 19 + Vite application with React Router and responsive workspace pages.
+- Node.js + Express.js backend with a REST API.
 - Supabase email/password authentication and personal workspace provisioning trigger.
 - Multi-tenant PostgreSQL schema with row-level security.
 - GitHub App installation flow, short-lived installation tokens and repository discovery.
@@ -16,55 +17,86 @@ DevOps AI connects GitHub, Vercel and Supabase diagnostics, then uses a customer
 - Supabase unified logs retrieval using the current Management API `/analytics/endpoints/logs` endpoint and a bounded one-hour window.
 - BYOK OpenAI investigation workflow using Vercel deployments, optional GitHub commit context and Supabase logs.
 - Authenticated stateless MCP endpoint with workspace-scoped bearer tokens.
-- MCP tools: `get_workspace_overview`, `list_projects`, `list_github_repositories`, `list_vercel_deployments`, `supabase_get_recent_logs`.
+- MCP tools: `get_workspace_overview`, `list_projects`, `list_github_repositories`, `list_vercel_deployments`, `get_failed_vercel_build_events`, `supabase_get_recent_logs`.
 - CI workflow for typecheck, lint and production build.
 
-## Stack
+## Technology Stack
 
-- Next.js 16 + React 19 + TypeScript
-- Supabase Auth + PostgreSQL + RLS
+- React 19
+- Vite
+- TypeScript
+- React Router
+- Node.js
+- Express.js
+- Supabase Auth
+- PostgreSQL
+- Row Level Security (RLS)
 - GitHub App + installation access tokens
 - Vercel REST API
 - Supabase Management API
 - OpenAI API (customer-provided key in the first BYOK adapter)
-- MCP handler + MCP TypeScript server SDK v2
+- MCP TypeScript server SDK v2 with its Node HTTP adapter
 - GitHub Actions
 
-## Local development
+## Local Development
 
-Requirements: Node.js 20.19+ (Node.js 22 recommended) and npm.
+Requirements: Node.js 22 LTS and npm.
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/AtharvaG0007/DevOps-AI-.git
 cd DevOps-AI-
-cp .env.example apps/web/.env.local
+```
+
+Configure environment files:
+
+```bash
+cp apps/web/.env.example apps/web/.env
+cp apps/api/.env.example apps/api/.env
+```
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+Start frontend and backend:
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:3000.
+Local development URLs:
 
-## Supabase setup
+- Frontend: http://localhost:5173
+- Backend: http://localhost:5000
+- Health check: http://localhost:5000/api/v1/health
+
+## Supabase Setup
 
 1. Create a Supabase project.
-2. Copy the Project URL and anon/publishable key into `apps/web/.env.local`.
-3. Add the service-role key as `SUPABASE_SERVICE_ROLE_KEY`. It is server-only and must never be prefixed with `NEXT_PUBLIC_`.
-4. Run `supabase/migrations/001_initial_schema.sql` in the Supabase SQL Editor.
-5. Enable email/password authentication and disable the Email provider's **Confirm email** setting for immediate signup and login.
+2. Put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `apps/web/.env`.
+3. Put `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY` in `apps/api/.env`.
+4. Apply the required Supabase migrations to your database.
+5. Enable email/password authentication and disable the Email provider's Confirm email setting for immediate signup and login.
 6. Add the local and deployed application URLs to Supabase Auth URL configuration.
-7. Keep the service-role key private; server routes use it only after checking the signed-in user's workspace membership.
+7. Keep the service-role key private. Server routes must check the signed-in user's workspace membership before accessing protected data.
 
-## GitHub App setup
+## GitHub App Setup
 
 Create a GitHub App in GitHub Developer Settings.
 
-- Homepage URL: your app URL.
-- Setup URL: `https://YOUR_APP_DOMAIN/api/github/callback`.
+- Homepage URL: your application URL.
+- Setup URL: `https://YOUR_API_DOMAIN/api/v1/github/callback`.
 - Webhook: disabled for the first read-only integration.
 - Repository permissions: Metadata (read), Contents (read), Checks (read), Actions (read, if workflow diagnostics are needed).
 - Install the app only on repositories the customer wants DevOps AI to inspect.
 
-Set `GITHUB_APP_ID`, `GITHUB_APP_SLUG` and `GITHUB_APP_PRIVATE_KEY` in server environment variables. For local development, the PEM may be stored with escaped newlines.
+Set `GITHUB_APP_ID`, `GITHUB_APP_SLUG` and `GITHUB_APP_PRIVATE_KEY` in server environment variables.
+
+For local development, the PEM may be stored with escaped newlines.
 
 ## Connect Vercel and Supabase
 
@@ -74,59 +106,76 @@ After signing in, open `/settings`.
 - Vercel: provide a least-privilege Vercel token with access to the projects whose deployments should be inspected. For team-owned projects, also provide the optional Vercel Team ID.
 - Supabase: provide a scoped Management API token with analytics log read permission and the exact project reference. The logs query is limited to the most recent hour by this implementation.
 
-Credentials are encrypted using AES-256-GCM before storage. Generate a 32-byte key with:
+Credentials are encrypted using AES-256-GCM before storage.
+
+Generate a 32-byte key with:
 
 ```bash
 openssl rand -base64 32
 ```
 
-Set the result as `CREDENTIALS_ENCRYPTION_KEY`. Back it up securely. Rotating this key requires a planned credential re-encryption migration; do not simply replace it after customers have saved credentials.
+Set the result as `CREDENTIAL_ENCRYPTION_KEY` in `apps/api/.env`.
 
-## MCP connection
+Back it up securely. Rotating this key requires a planned credential re-encryption migration. Do not simply replace it after customers have saved credentials.
+
+## MCP Connection
 
 1. Sign in and open `/settings`.
 2. Create an MCP access token. Copy it immediately; it is displayed only once.
 3. Configure a compatible MCP client to connect to:
 
 ```text
-https://YOUR_APP_DOMAIN/api/mcp
+https://YOUR_API_DOMAIN/api/v1/mcp
 ```
 
-4. Set the Authorization header to `Bearer YOUR_DEVAI_TOKEN`. For browser-based clients, add their exact origins to `MCP_ALLOWED_ORIGINS`; do not use a wildcard.
+4. Set the Authorization header to `Bearer YOUR_DEVAI_TOKEN`.
+5. For browser-based clients, add their exact origins to `MCP_ALLOWED_ORIGINS`. Do not use a wildcard.
 
 The MCP token is stored as a SHA-256 hash, scoped to one workspace, expires after 90 days and is shown only once. The settings UI lists active tokens and supports revocation. Requests are throttled per workspace.
 
-## API routes
+## API Routes
 
-- `GET /auth/confirm` — verify Supabase auth callback.
-- `GET /api/github/install` — begin GitHub App installation.
-- `GET /api/github/callback` — validate installation state and save the installation.
-- `GET /api/github/repos` — list repositories authorised for the installation.
-- `GET|POST /api/projects` — list projects and add an authorised repository.
-- `POST /api/settings/credentials` — encrypt and save a provider credential.
-- `GET /api/vercel/deployments` — retrieve recent Vercel deployments.
-- `GET /api/supabase/logs` — retrieve bounded Supabase diagnostic logs.
-- `POST /api/investigations` — run an evidence-based OpenAI investigation.
-- `POST /api/mcp-tokens` — create a workspace-scoped MCP token.
-- `GET|POST|DELETE /api/mcp` — stateless remote MCP endpoint.
+- `GET /api/v1/health` — service health check.
+- `GET|POST /api/v1/projects` — list projects and add an authorised repository.
+- `GET|POST /api/v1/investigations` — create and list investigations.
+- `GET /api/v1/investigations/:id` — retrieve investigation details.
+- `/api/v1/github/*` — GitHub installation, callback, disconnect and repository listing.
+- `GET /api/v1/vercel/deployments` — retrieve Vercel deployment information.
+- `GET /api/v1/supabase/logs` — retrieve Supabase diagnostic logs.
+- `GET /api/v1/settings` — retrieve integration settings.
+- `POST|DELETE /api/v1/settings/credentials` — manage encrypted credentials.
+- `POST /api/v1/settings/ai-provider` — configure an AI provider.
+- `GET|POST|DELETE /api/v1/mcp-tokens` — create, list and revoke workspace tokens.
+- `GET|POST|DELETE /api/v1/mcp` — workspace-scoped MCP endpoint.
 
-## Security and production readiness
+Confirm the actual endpoint implementation before treating any route as production-ready.
 
-This is an actively developed MVP foundation, not a production-certified service. Before a public launch:
+## Product Status
 
-- Complete automated tests for auth, RLS tenant isolation, token revocation and every integration.
-- Add OAuth-based provider connections where practical; rotate and revoke all credentials safely.
-- Add MCP token listing/revocation UI, expiration, rate limiting and origin controls.
-- Add request throttling, queueing and abuse protection.
+The MVP has no subscription plans, billing flow or usage-based access limits. Customers provide their own AI provider key.
+
+Usage tracking and rate limiting may be retained for operational monitoring and abuse protection. They are not subscription billing or paid access quotas.
+
+## Security and Production Readiness
+
+This is an actively developed MVP foundation, not a production-certified service.
+
+Before a public launch:
+
+- Complete automated tests for authentication, RLS tenant isolation, token revocation and every integration.
+- Add OAuth-based provider connections where practical.
+- Rotate and revoke credentials safely.
+- Verify MCP token listing, revocation, expiration, rate limiting and origin controls.
+- Add investigation queueing and broader abuse protection.
 - Add AI provider settings for more than OpenAI and verify model availability.
 - Add webhook signature verification before processing provider events.
 - Add monitoring, structured logs, backups, retention controls and incident response.
-- Review prompt-injection risks in repository files and logs; tool output is untrusted input.
+- Review prompt-injection risks in repository files and logs. Tool output is untrusted input.
 - Keep all integration actions read-only until an explicit approval and audit workflow is implemented.
 
 ## CI
 
-GitHub Actions runs:
+GitHub Actions is configured to run:
 
 ```bash
 npm install
@@ -136,4 +185,4 @@ npm run lint
 npm run build
 ```
 
-A green CI run verifies the code checks only. It does not replace live Supabase, GitHub App, Vercel, Supabase Management API, MCP-client or production security testing.
+A green CI run verifies code checks only. It does not replace live Supabase, GitHub App, Vercel, Supabase Management API, MCP-client or production security testing.

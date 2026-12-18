@@ -2,22 +2,8 @@
   "name": "devops-ai",
   "private": true,
   "version": "0.1.0",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "scripts": {
-    "dev": "npm run dev --workspace @devops-ai/web",
-    "build": "npm run build --workspace @devops-ai/web",
-    "lint": "npm run lint --workspace @devops-ai/web",
-    "typecheck": "npm run typecheck --workspace @devops-ai/web",
-    "test": "npm run test --workspace @devops-ai/web",
-    "cf:build": "npm run cf:build --workspace @devops-ai/web",
-    "preview": "npm run preview --workspace @devops-ai/web",
-    "deploy": "npm run deploy --workspace @devops-ai/web",
-    "cf:typegen": "npm run cf:typegen --workspace @devops-ai/web"
-  },
-  "engines": {
-    "node": ">=20.19.0"
-  }
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": { "dev": "concurrently -k \"npm:dev --workspace @devops-ai/web\" \"npm:dev --workspace @devops-ai/api\"", "build": "npm run build --workspace @devops-ai/web && npm run build --workspace @devops-ai/api", "lint": "npm run lint --workspace @devops-ai/web && npm run lint --workspace @devops-ai/api", "typecheck": "npm run typecheck --workspace @devops-ai/web && npm run typecheck --workspace @devops-ai/api", "test": "npm run test --workspace @devops-ai/web && npm run test --workspace @devops-ai/api" },
+  "devDependencies": { "concurrently": "^9.0.0" },
+  "engines": { "node": ">=20.19.0" }
 }

@@ -12,10 +12,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - name: Dependency security audit
         run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run test
       - run: npm run lint
-      - run: npm run cf:build
+      - run: npm run build

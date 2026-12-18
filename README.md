@@ -7,7 +7,7 @@ DevOps AI connects GitHub, Vercel and Supabase diagnostics, then uses a customer
 ## What is implemented
 
 - Next.js App Router application with responsive product landing page and workspace dashboard.
-- Supabase magic-link authentication and personal workspace provisioning trigger.
+- Supabase email/password authentication and personal workspace provisioning trigger.
 - Multi-tenant PostgreSQL schema with row-level security.
 - GitHub App installation flow, short-lived installation tokens and repository discovery.
 - Add an authorised GitHub repository as a workspace project.
@@ -50,8 +50,8 @@ Open http://localhost:3000.
 2. Copy the Project URL and anon/publishable key into `apps/web/.env.local`.
 3. Add the service-role key as `SUPABASE_SERVICE_ROLE_KEY`. It is server-only and must never be prefixed with `NEXT_PUBLIC_`.
 4. Run `supabase/migrations/001_initial_schema.sql` in the Supabase SQL Editor.
-5. Enable email OTP/magic-link authentication.
-6. Configure the email template to redirect through `/auth/confirm`, and add the local and deployed callback URLs to Supabase Auth URL configuration.
+5. Enable email/password authentication and disable the Email provider's **Confirm email** setting for immediate signup and login.
+6. Add the local and deployed application URLs to Supabase Auth URL configuration.
 7. Keep the service-role key private; server routes use it only after checking the signed-in user's workspace membership.
 
 ## GitHub App setup
@@ -111,21 +111,6 @@ The MCP token is stored as a SHA-256 hash, scoped to one workspace, expires afte
 - `POST /api/mcp-tokens` — create a workspace-scoped MCP token.
 - `GET|POST|DELETE /api/mcp` — stateless remote MCP endpoint.
 
-## SaaS business model (hypothesis only)
-
-These are pricing hypotheses for customer validation, not active billing plans:
-
-| Plan | Indicative price | Intended customer |
-| --- | ---: | --- |
-| Free | ₹0 | Individual evaluation |
-| Developer | ₹999/month | Independent developer |
-| Team | ₹2,999/month | Small product team |
-| Agency | ₹6,999/month | Agency managing multiple client projects |
-
-Potential paid value: investigation volume, number of connected projects, team seats, retained incident history and shared workspace reporting. Customer AI API usage is BYOK and billed by the customer's provider.
-
-Razorpay subscriptions, webhook verification, plan enforcement, invoices and cancellation handling are not implemented yet. Do not accept customer payments until those are complete and tested.
-
 ## Security and production readiness
 
 This is an actively developed MVP foundation, not a production-certified service. Before a public launch:
@@ -133,9 +118,8 @@ This is an actively developed MVP foundation, not a production-certified service
 - Complete automated tests for auth, RLS tenant isolation, token revocation and every integration.
 - Add OAuth-based provider connections where practical; rotate and revoke all credentials safely.
 - Add MCP token listing/revocation UI, expiration, rate limiting and origin controls.
-- Add request throttling, investigation quotas, queueing and abuse protection.
+- Add request throttling, queueing and abuse protection.
 - Add AI provider settings for more than OpenAI and verify model availability.
-- Add billing integration and server-side plan enforcement.
 - Add webhook signature verification before processing provider events.
 - Add monitoring, structured logs, backups, retention controls and incident response.
 - Review prompt-injection risks in repository files and logs; tool output is untrusted input.

@@ -1,4 +1,30 @@
-import React,{useEffect,useState} from "react";import {createRoot} from "react-dom/client";import {BrowserRouter,Route,Routes,Outlet,Navigate} from "react-router-dom";import "./styles/globals.css";import {Home,Login,Dashboard,Projects,NewInvestigation,Investigation,Settings,AuthCallback,GitHubInstallBridge} from "./pages/Pages";import {createSupabaseBrowserClient} from "./lib/supabase/client";
-function Protected(){const [ready,setReady]=useState<boolean|null>(null);useEffect(()=>{const supabase=createSupabaseBrowserClient();supabase.auth.getSession().then(({data})=>setReady(!!data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>setReady(!!session));return()=>subscription.unsubscribe()},[]);if(ready===null)return <p>Loading session…</p>;return ready?<Outlet/>:<Navigate to="/login" replace/>}
-function App(){return <BrowserRouter><GitHubInstallBridge/><Routes><Route path="/" element={<Home/>}/><Route path="/login" element={<Login/>}/><Route path="/auth/confirm" element={<AuthCallback/>}/><Route element={<Protected/>}><Route path="/dashboard" element={<Dashboard/>}/><Route path="/projects" element={<Projects/>}/><Route path="/investigations/new" element={<NewInvestigation/>}/><Route path="/investigations/:id" element={<Investigation/>}/><Route path="/settings" element={<Settings/>}/></Route><Route path="*" element={<Home/>}/></Routes></BrowserRouter>}
-createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);
+import { StrictMode, Suspense, lazy } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { Home } from "./pages/Home";
+import "./styles/globals.css";
+
+const AuthenticatedRoutes = lazy(() => import("./pages/AuthenticatedRoutes"));
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route
+          path="*"
+          element={
+            <Suspense fallback={<p role="status">Loading…</p>}>
+              <AuthenticatedRoutes />
+            </Suspense>
+          }
+        />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

@@ -2,8 +2,24 @@
   "name": "devops-ai",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["apps/*", "packages/*"],
-  "scripts": { "dev": "concurrently -k \"npm:dev --workspace @devops-ai/web\" \"npm:dev --workspace @devops-ai/api\"", "build": "npm run build --workspace @devops-ai/web && npm run build --workspace @devops-ai/api", "lint": "npm run lint --workspace @devops-ai/web && npm run lint --workspace @devops-ai/api", "typecheck": "npm run typecheck --workspace @devops-ai/web && npm run typecheck --workspace @devops-ai/api", "test": "npm run test --workspace @devops-ai/web && npm run test --workspace @devops-ai/api" },
-  "devDependencies": { "concurrently": "^9.0.0" },
-  "engines": { "node": ">=20.19.0" }
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm:dev --workspace @devops-ai/web\" \"npm:dev --workspace @devops-ai/api\"",
+    "build": "npm run build --workspace @devops-ai/web && npm run build --workspace @devops-ai/api",
+    "lint": "npm run lint --workspace @devops-ai/web && npm run lint --workspace @devops-ai/api",
+    "typecheck": "npm run typecheck --workspace @devops-ai/web && npm run typecheck --workspace @devops-ai/api",
+    "test": "npm run test --workspace @devops-ai/web && npm run test --workspace @devops-ai/api",
+    "test:db": "node --test supabase/tests/*.test.mjs",
+    "worker": "npm run worker --workspace @devops-ai/api"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "concurrently": "^9.0.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
 }

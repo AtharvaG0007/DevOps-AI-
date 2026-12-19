@@ -9,3 +9,8 @@ coverage
 *.log
 .DS_Store
 .vercel
+
+# Repository-local skill installations contain absolute paths and generated hooks.
+/.codex/
+/.agents/skills/unslop/
+__pycache__/

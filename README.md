@@ -59,10 +59,10 @@ cp apps/api/.env.example apps/api/.env
 Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
-Start frontend and backend:
+Start the frontend and API. In a second terminal run `npm run worker` after configuring the API environment and database. See [worker operations](docs/investigation-worker.md).
 
 ```bash
 npm run dev
@@ -79,8 +79,8 @@ Local development URLs:
 1. Create a Supabase project.
 2. Put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `apps/web/.env`.
 3. Put `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY` in `apps/api/.env`.
-4. Apply the required Supabase migrations to your database.
-5. Enable email/password authentication and disable the Email provider's Confirm email setting for immediate signup and login.
+4. Follow [migration preflight and recovery](docs/migrations.md). Apply only pending migrations, in order.
+5. Enable email/password authentication and confirmation. Configure SMTP, then allow the application paths `/auth/confirm` and `/auth/reset` as redirect destinations.
 6. Add the local and deployed application URLs to Supabase Auth URL configuration.
 7. Keep the service-role key private. Server routes must check the signed-in user's workspace membership before accessing protected data.
 
@@ -94,7 +94,7 @@ Create a GitHub App in GitHub Developer Settings.
 - Repository permissions: Metadata (read), Contents (read), Checks (read), Actions (read, if workflow diagnostics are needed).
 - Install the app only on repositories the customer wants DevOps AI to inspect.
 
-Set `GITHUB_APP_ID`, `GITHUB_APP_SLUG` and `GITHUB_APP_PRIVATE_KEY` in server environment variables.
+Configure the same callback URL for user authorization and enable OAuth during installation. Set `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and a separate high-entropy `GITHUB_OAUTH_STATE_SECRET` on the server. See [provider verification](docs/integrations.md).
 
 For local development, the PEM may be stored with escaped newlines.
 
@@ -148,7 +148,7 @@ The MCP token is stored as a SHA-256 hash, scoped to one workspace, expires afte
 - `GET|POST|DELETE /api/v1/mcp-tokens` — create, list and revoke workspace tokens.
 - `GET|POST|DELETE /api/v1/mcp` — workspace-scoped MCP endpoint.
 
-Confirm the actual endpoint implementation before treating any route as production-ready.
+See [REST contracts](docs/api.md), [product requirements](docs/PRD.md), [technical decisions](docs/TRD.md) and [release checks](docs/deployment.md).
 
 ## Product Status
 
@@ -166,7 +166,7 @@ Before a public launch:
 - Add OAuth-based provider connections where practical.
 - Rotate and revoke credentials safely.
 - Verify MCP token listing, revocation, expiration, rate limiting and origin controls.
-- Add investigation queueing and broader abuse protection.
+- Exercise worker failover and multi-replica rate limiting under load.
 - Add AI provider settings for more than OpenAI and verify model availability.
 - Add webhook signature verification before processing provider events.
 - Add monitoring, structured logs, backups, retention controls and incident response.
@@ -178,11 +178,15 @@ Before a public launch:
 GitHub Actions is configured to run:
 
 ```bash
-npm install
+npm ci
 npm run typecheck
 npm run test
+npm run test:db
 npm run lint
 npm run build
 ```
 
 A green CI run verifies code checks only. It does not replace live Supabase, GitHub App, Vercel, Supabase Management API, MCP-client or production security testing.
+## Engineering handoff
+
+See [developer tooling](docs/development.md), [browser verification](e2e/README.md) and [project state](.planning/STATE.md). Use a disposable staging tenant before enabling live connections.

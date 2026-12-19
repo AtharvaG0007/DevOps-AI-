@@ -5,7 +5,7 @@
 1. A user authenticates through Supabase Auth.
 2. The server resolves the user's workspace membership from the signed-in session.
 3. Integration credentials are read only by server-side code using the service role after membership checks.
-4. Credentials are decrypted in memory and used to call the provider API.
+4. The API enqueues the investigation in PostgreSQL. A worker claims the job, rechecks membership, decrypts scoped credentials in memory and calls authorized providers.
 5. Diagnostic evidence is bounded, filtered and stored against a workspace investigation.
 6. The customer's configured AI provider receives the question and selected evidence.
 7. The diagnosis is stored with confidence, evidence references and verification steps.
@@ -30,4 +30,4 @@ Every investigation should distinguish observed evidence from model interpretati
 - Vercel integration uses a customer-provided access token.
 - Supabase logs use the current Management API unified logs endpoint with a one-hour time window.
 - MCP uses workspace bearer tokens; OAuth 2.1 discovery/consent is not implemented.
-- Long-running background investigation queues are not implemented; request duration and provider latency need production hardening.
+- The [PostgreSQL worker](investigation-worker.md) requires a supervised process. Measure queue delay and provider timeouts before scaling.

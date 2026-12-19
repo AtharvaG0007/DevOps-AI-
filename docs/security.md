@@ -43,3 +43,9 @@
 - Verify backups and restore procedures.
 - Perform an independent security review.
 - Complete provider webhook verification before accepting events or payments.
+
+## Account deletion and retention procedure
+
+Require a verified account request and review workspace ownership before deleting identities. Transfer owned workspaces to an approved remaining owner in an audited transaction, or obtain explicit approval to close the workspace. The created_by foreign key restricts deletion while ownership remains. Revoke sessions and MCP tokens, disconnect provider grants, stop pending work and remove memberships. Use the Supabase admin process for the identity, then verify profile removal and tenant isolation. Retain shared evidence only under the workspace agreement. Never silently remove another member's records.
+
+Before launch the operator must set a documented retention period for diagnostic excerpts, audit logs, request telemetry and encrypted backups. Schedule scoped purges, verify deletion against a disposable workspace including child records, honor holds and expire backups on the same approved schedule. Maintain a deletion ledger outside restored snapshots to avoid reintroducing removed data. Automated retention and self-service deletion are not enabled by this release.
